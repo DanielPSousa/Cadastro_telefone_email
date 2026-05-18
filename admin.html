@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin - CRUD Google Sheets</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 30px; margin: 0; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { color: #333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; color: #555; }
+        .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .btn-edit { background-color: #ffc107; color: black; margin-right: 5px; }
+        .btn-delete { background-color: #dc3545; color: white; }
+        
+        /* Estilos do Formulário de Edição (Modal simples) */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 100%; max-width: 400px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; }
+        .form-group input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .modal-actions { display: flex; justify-content: space-between; margin-top: 20px; }
+        .btn-save { background-color: #28a745; color: white; width: 48%; }
+        .btn-cancel { background-color: #6c757d; color: white; width: 48%; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Gerenciamento de Leads</h2>
+    <p>Dados integrados diretamente com o Google Sheets</p>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Telefone</th>
+                <th>E-mail</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="tabelaLeads">
+            <tr>
+                <td colspan="4">Carregando dados...</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal de Edição -->
+<div class="modal" id="editModal">
+    <div class="modal-content">
+        <h3>Editar Lead</h3>
+        <form id="editForm">
+            <input type="hidden" id="editId" name="id">
+            <input type="hidden" name="acao" value="editar">
+            
+            <div class="form-group">
+                <label for="editNome">Nome:</label>
+                <input type="text" id="editNome" name="nome" required>
+            </div>
+            <div class="form-group">
+                <label for="editTelefone">Telefone:</label>
+                <input type="tel" id="editTelefone" name="telefone" required>
+            </div>
+            <div class="form-group">
+                <label for="editEmail">E-mail:</label>
+                <input type="email" id="editEmail" name="email" required>
+            </div>
+            
+            <div class="modal-actions">
+                <button type="button" class="btn btn-cancel" onclick="fecharModal()">Cancelar</button>
+                <button type="submit" class="btn btn-save" id="btnSalvar">Salvar Alterações</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Substitua pela mesma URL do seu Web App do Google Apps Script
+    const URL_GOOGLE_SCRIPT = 'https://script.google.com/macros/s/AKfycbx0AX-ABrWnffX75eoXUQTbyZ95l3o9a3uKUXpN9bUk8q38gOeBnmgYoMlnN9AtgfoOvQ/exec';
+
+    // 1. CARREGAR DADOS DA PLANILHA (Read do CRUD)
+    function carregarLeads() {
+        fetch(URL_GOOGLE_SCRIPT)
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.getElementById('tabelaLeads');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4">Nenhum registro encontrado.</td></tr>';
+                return;
+            }
+
+            data.forEach(lead => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${lead.nome}</td>
+                    <td>${lead.telefone}</td>
+                    <td>${lead.email}</td>
+                    <td>
+                        <button class="btn btn-edit" onclick="abrirModal(${lead.id}, '${lead.nome}', '${lead.telefone}', '${lead.email}')">Editar</button>
+                        <button class="btn btn-delete" onclick="deletarLead(${lead.id})">Excluir</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        })
+        .catch(error => {
+            console.error('Erro ao buscar dados:', error);
+            document.getElementById('tabelaLeads').innerHTML = '<tr><td colspan="4" style="color:red;">Erro ao carregar dados.</td></tr>';
+        });
+    }
+
+    // 2. ABRIR E FECHAR MODAL DE EDIÇÃO
+    function abrirModal(id, nome, telefone, email) {
+        document.getElementById('editId').value = id;
+        document.getElementById('editNome').value = nome;
+        document.getElementById('editTelefone').value = telefone;
+        document.getElementById('editEmail').value = email;
+        document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function fecharModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+
+    // 3. SALVAR ALTERAÇÕES (Update do CRUD)
+    document.getElementById('editForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSalvar');
+        btn.disabled = true;
+        btn.innerText = 'Salvando...';
+
+        const formData = new FormData(this);
+        const URL_encoded = new URLSearchParams(formData).toString();
+
+        fetch(URL_GOOGLE_SCRIPT, {
+            method: 'POST',
+            body: URL_encoded,
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.result === 'success') {
+                alert('Registro atualizado com sucesso!');
+                fecharModal();
+                carregarLeads(); // Atualiza a tabela
+            } else {
+                alert('Erro ao atualizar.');
+            }
+        })
+        .catch(() => alert('Erro na comunicação com o servidor.'))
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerText = 'Salvar Alterações';
+        });
+    });
+
+    // 4. EXCLUIR REGISTRO (Delete do CRUD)
+    function deletarLead(id) {
+        if(confirm('Tem certeza que deseja excluir este registro?')) {
+            const params = new URLSearchParams();
+            params.append('acao', 'deletar');
+            params.append('id', id);
+
+            fetch(URL_GOOGLE_SCRIPT, {
+                method: 'POST',
+                body: params.toString(),
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.result === 'success') {
+                    alert('Registro excluído!');
+                    carregarLeads(); // Atualiza a tabela
+                } else {
+                    alert('Erro ao excluir.');
+                }
+            })
+            .catch(() => alert('Erro ao processar exclusão.'));
+        }
+    }
+
+    // Executa a busca assim que a página abre
+    window.onload = carregarLeads;
+</script>
+
+</body>
+</html>

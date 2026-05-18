@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gerenciamento de Leads</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: Arial, sans-serif; 
+            background-color: #f4f4f9; 
+            height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+        }
+        .menu-container { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            width: 100%; 
+            max-width: 450px; 
+            text-align: center; 
+        }
+        h1 { 
+            color: #333; 
+            margin-bottom: 10px; 
+            font-size: 24px;
+        }
+        p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .btn { 
+            display: block; 
+            padding: 15px; 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            transition: background-color 0.2s ease, transform 0.1s ease; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn-register { 
+            background-color: #28a745; 
+        }
+        .btn-register:hover { 
+            background-color: #218838; 
+        }
+        .btn-admin { 
+            background-color: #007bff; 
+        }
+        .btn-admin:hover { 
+            background-color: #0069d9; 
+        }
+    </style>
+</head>
+<body>
+
+<div class="menu-container">
+    <h1>Controle de Leads</h1>
+    <p>Selecione a operação desejada no sistema</p>
+    
+    <div class="button-group">
+        <!-- Link para a página do formulário de captação -->
+        <a href="cadastro.html" class="btn btn-register">Novo Cadastro</a>
+        
+        <!-- Link para o painel CRUD administrativo -->
+        <a href="admin.html" class="btn btn-admin">Editar / Gerenciar Dados</a>
+    </div>
+</div>
+
+</body>
+</html>
